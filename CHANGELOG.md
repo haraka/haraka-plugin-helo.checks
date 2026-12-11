@@ -4,6 +4,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Unreleased
 
+### [2.0.0] - 2026-12-11
+
+- change: convert to ESM, require Node 24+
+- change: exports map; no deep imports
+- feat: .d.ts generated from JSDoc
+- dep: use the @haraka/* libraries
+
 ### [1.1.3] - 2026-06-07
 
 - fix(valid_hostname): moved tld exemption list from code to .ini file
@@ -66,3 +73,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 [1.1.1]: https://github.com/haraka/haraka-plugin-helo.checks/releases/tag/v1.1.1
 [1.1.2]: https://github.com/haraka/haraka-plugin-helo.checks/releases/tag/v1.1.2
 [1.1.3]: https://github.com/haraka/haraka-plugin-helo.checks/releases/tag/v1.1.3
+[2.0.0]: https://github.com/haraka/haraka-plugin-helo.checks/releases/tag/v2.0.0

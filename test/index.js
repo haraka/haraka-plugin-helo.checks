@@ -1,12 +1,12 @@
-const assert = require('node:assert/strict')
-const fs = require('node:fs')
-const path = require('node:path')
-const { afterEach, beforeEach, describe, it } = require('node:test')
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import { afterEach, beforeEach, describe, it } from 'node:test'
 
-const { callHook, assertCont, getResult, makePlugin } = require('haraka-test-fixtures')
-const tlds = require('haraka-tld')
+import { callHook, assertCont, getResult, makePlugin } from '@haraka/test-fixtures'
+import * as tlds from '@haraka/tld'
 
-const { setup } = require('./_setup')
+import { setup } from './_setup.js'
 
 async function waitFor(predicate, { timeout = 12000, interval = 50 } = {}) {
   const start = Date.now()
@@ -17,13 +17,23 @@ async function waitFor(predicate, { timeout = 12000, interval = 50 } = {}) {
   return predicate()
 }
 
-const FIXTURES = path.join(__dirname, 'fixtures')
+const FIXTURES = path.join(import.meta.dirname, 'fixtures')
 
 function makeConfigDir(prefix) {
   fs.mkdirSync(FIXTURES, { recursive: true })
   const dir = fs.mkdtempSync(path.join(FIXTURES, prefix))
   fs.mkdirSync(path.join(dir, 'config'))
   return dir
+}
+
+// @haraka/config gives the ini and its sections a null prototype
+function iniSections(cfg) {
+  const sections = Object.create(null)
+  for (const [name, value] of Object.entries(cfg)) {
+    sections[name] =
+      value instanceof RegExp ? value : Object.assign(Object.create(null), value)
+  }
+  return sections
 }
 
 const pluginAt = (configDir) => makePlugin('helo.checks', { configDir, register: false })
@@ -160,7 +170,7 @@ describe('load_helo_checks_ini', () => {
     try {
       await new Promise((resolve) => setTimeout(resolve, 300))
       writeIni(true)
-      // haraka-config debounces reloads with a ~5s sedation timer
+      // @haraka/config debounces reloads with a ~5s sedation timer
       const reloaded = await waitFor(() => p.cfg.check.dynamic === true)
       assert.ok(reloaded, `cfg did not reload; dynamic=${p.cfg.check.dynamic}`)
     } finally {
@@ -177,56 +187,59 @@ describe('default config', () => {
   })
 
   it('is loaded after register', () => {
-    assert.deepEqual(plugin.cfg, {
-      main: {},
-      skip: {
-        private_ip: true,
-        whitelist: true,
-        relaying: true,
-        tlds: [],
-      },
-      reject: {
-        proto_mismatch: false,
-        match_re: false,
-        bare_ip: false,
-        dynamic: false,
-        big_company: false,
-        valid_hostname: false,
-        rdns_match: false,
-        forward_dns: false,
-        host_mismatch: false,
-        literal_mismatch: false,
-      },
-      bigco: {
-        'msn.com': 'msn.com',
-        'hotmail.com': 'hotmail.com',
-        'yahoo.com': 'yahoo.com,yahoo.co.jp',
-        'yahoo.co.jp': 'yahoo.com,yahoo.co.jp',
-        'yahoo.co.uk': 'yahoo.co.uk',
-        'excite.com': 'excite.com,excitenetwork.com',
-        'mailexcite.com': 'excite.com,excitenetwork.com',
-        'aol.com': 'aol.com',
-        'compuserve.com': 'compuserve.com,adelphia.net',
-        'nortelnetworks.com': 'nortelnetworks.com,nortel.com',
-        'earthlink.net': 'earthlink.net',
-        'earthling.net': 'earthling.net',
-        'google.com': 'google.com',
-        'gmail.com': 'google.com,gmail.com',
-      },
-      check: {
-        proto_mismatch: true,
-        match_re: true,
-        bare_ip: true,
-        dynamic: true,
-        big_company: true,
-        valid_hostname: true,
-        rdns_match: true,
-        forward_dns: true,
-        host_mismatch: true,
-        literal_mismatch: 2,
-      },
-      list_re: /^()$/i,
-    })
+    assert.deepEqual(
+      plugin.cfg,
+      iniSections({
+        main: {},
+        skip: {
+          private_ip: true,
+          whitelist: true,
+          relaying: true,
+          tlds: [],
+        },
+        reject: {
+          proto_mismatch: false,
+          match_re: false,
+          bare_ip: false,
+          dynamic: false,
+          big_company: false,
+          valid_hostname: false,
+          rdns_match: false,
+          forward_dns: false,
+          host_mismatch: false,
+          literal_mismatch: false,
+        },
+        bigco: {
+          'msn.com': 'msn.com',
+          'hotmail.com': 'hotmail.com',
+          'yahoo.com': 'yahoo.com,yahoo.co.jp',
+          'yahoo.co.jp': 'yahoo.com,yahoo.co.jp',
+          'yahoo.co.uk': 'yahoo.co.uk',
+          'excite.com': 'excite.com,excitenetwork.com',
+          'mailexcite.com': 'excite.com,excitenetwork.com',
+          'aol.com': 'aol.com',
+          'compuserve.com': 'compuserve.com,adelphia.net',
+          'nortelnetworks.com': 'nortelnetworks.com,nortel.com',
+          'earthlink.net': 'earthlink.net',
+          'earthling.net': 'earthling.net',
+          'google.com': 'google.com',
+          'gmail.com': 'google.com,gmail.com',
+        },
+        check: {
+          proto_mismatch: true,
+          match_re: true,
+          bare_ip: true,
+          dynamic: true,
+          big_company: true,
+          valid_hostname: true,
+          rdns_match: true,
+          forward_dns: true,
+          host_mismatch: true,
+          literal_mismatch: 2,
+        },
+        list_re: /^()$/i,
+      }),
+    )
   })
 })
 

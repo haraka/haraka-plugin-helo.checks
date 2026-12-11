@@ -1,11 +1,11 @@
-const dns = require('node:dns')
+import dns from 'node:dns'
 
-const DSN = require('haraka-dsn')
-const tlds = require('haraka-tld')
-const net_utils = require('haraka-net-utils')
-const utils = require('haraka-utils')
+import DSN from '@haraka/dsn'
+import * as net_utils from '@haraka/net-utils'
+import * as tlds from '@haraka/tld'
+import * as utils from '@haraka/utils'
 
-DSN.helo_not_ascii = () =>
+const helo_not_ascii = () =>
   DSN.create(
     501,
     'HELO/EHLO argument invalid - HELO hostname contains non-ASCII characters (RFC 5321 2.3.5), closing connection',
@@ -25,7 +25,7 @@ const checks = [
   // literal_mismatch is always registered
 ]
 
-exports.register = function () {
+export function register() {
   this.load_helo_checks_ini()
 
   if (this.cfg.check.proto_mismatch) {
@@ -55,7 +55,7 @@ exports.register = function () {
   if (this.cfg.check.match_re) this.load_re_file()
 }
 
-exports.load_re_file = function () {
+export function load_re_file() {
   const regex_list = utils.valid_regexes(
     this.config.get('helo.checks.regexps', 'list', () => {
       this.load_re_file()
@@ -65,7 +65,7 @@ exports.load_re_file = function () {
   this.cfg.list_re = new RegExp(`^(${regex_list.join('|')})$`, 'i')
 }
 
-exports.load_helo_checks_ini = function () {
+export function load_helo_checks_ini() {
   const booleans = [
     '+skip.private_ip',
     '+skip.whitelist',
@@ -105,7 +105,7 @@ exports.load_helo_checks_ini = function () {
   }
 }
 
-exports.init = function (next, connection, helo) {
+export function init(next, connection, helo) {
   // Preserve the FIRST helo so host_mismatch can compare later
   const cur = connection.results.get('helo.checks')
   if (!cur || cur.helo_host === undefined) {
@@ -115,7 +115,13 @@ exports.init = function (next, connection, helo) {
   next()
 }
 
-exports.should_skip = function (connection, test_name) {
+/**
+ * Records that test_name ran, and whether the connection is exempt from it.
+ * @param {any} connection
+ * @param {string} test_name
+ * @returns {boolean} true when the check should not run
+ */
+export function should_skip(connection, test_name) {
   if (
     connection.hello.host &&
     connection.results.has('helo.checks', '_skip_hooks', test_name)
@@ -138,7 +144,7 @@ exports.should_skip = function (connection, test_name) {
   return false
 }
 
-exports.host_mismatch = function (next, connection, helo) {
+export function host_mismatch(next, connection, helo) {
   if (this.should_skip(connection, 'host_mismatch')) return next()
 
   const prev_helo = connection.results.get('helo.checks').helo_host
@@ -159,7 +165,7 @@ exports.host_mismatch = function (next, connection, helo) {
   next(DENY, `HELO host ${msg}`)
 }
 
-exports.valid_hostname = function (next, connection, helo) {
+export function valid_hostname(next, connection, helo) {
   if (this.should_skip(connection, 'valid_hostname')) return next()
 
   if (!helo) {
@@ -189,7 +195,7 @@ exports.valid_hostname = function (next, connection, helo) {
   if (!/^[\x20-\x7E]+$/.test(helo)) {
     connection.results.add(this, { fail: 'valid_hostname(not_ascii)' })
     if (this.cfg.reject.valid_hostname) {
-      return next(DENY, DSN.helo_not_ascii())
+      return next(DENY, helo_not_ascii())
     }
     failed = true
   }
@@ -213,7 +219,7 @@ exports.valid_hostname = function (next, connection, helo) {
   next()
 }
 
-exports.match_re = function (next, connection, helo) {
+export function match_re(next, connection, helo) {
   if (this.should_skip(connection, 'match_re')) return next()
 
   if (this.cfg.list_re?.test(helo)) {
@@ -227,7 +233,7 @@ exports.match_re = function (next, connection, helo) {
   next()
 }
 
-exports.rdns_match = function (next, connection, helo) {
+export function rdns_match(next, connection, helo) {
   if (this.should_skip(connection, 'rdns_match')) return next()
 
   if (!helo) {
@@ -260,7 +266,7 @@ exports.rdns_match = function (next, connection, helo) {
   next()
 }
 
-exports.bare_ip = function (next, connection, helo) {
+export function bare_ip(next, connection, helo) {
   if (this.should_skip(connection, 'bare_ip')) return next()
 
   // RFC 2821, 4.1.1.1  Address literals must be in brackets
@@ -277,7 +283,7 @@ exports.bare_ip = function (next, connection, helo) {
   next()
 }
 
-exports.dynamic = function (next, connection, helo) {
+export function dynamic(next, connection, helo) {
   if (this.should_skip(connection, 'dynamic')) return next()
 
   // Skip if no dots or an IP literal or address
@@ -303,7 +309,7 @@ exports.dynamic = function (next, connection, helo) {
   next()
 }
 
-exports.big_company = function (next, connection, helo) {
+export function big_company(next, connection, helo) {
   if (this.should_skip(connection, 'big_company')) return next()
 
   if (net_utils.is_ip_literal(helo)) {
@@ -346,7 +352,7 @@ exports.big_company = function (next, connection, helo) {
   next()
 }
 
-exports.literal_mismatch = function (next, connection, helo) {
+export function literal_mismatch(next, connection, helo) {
   if (this.should_skip(connection, 'literal_mismatch')) return next()
 
   const literal = net_utils.get_ipany_re('^\\[(?:IPv6:)?', '\\]$', '').exec(helo)
@@ -387,7 +393,7 @@ exports.literal_mismatch = function (next, connection, helo) {
   next()
 }
 
-exports.forward_dns = async function (next, connection, helo) {
+export async function forward_dns(next, connection, helo) {
   if (this.should_skip(connection, 'forward_dns')) return next()
   if (!this.cfg.check.valid_hostname) {
     connection.results.add(this, {
@@ -456,7 +462,13 @@ exports.forward_dns = async function (next, connection, helo) {
   }
 }
 
-exports.proto_mismatch = function (next, connection, helo, proto) {
+/**
+ * @param {Function} next
+ * @param {any} connection
+ * @param {string} helo
+ * @param {'smtp' | 'esmtp'} proto the protocol of the greeting being checked
+ */
+export function proto_mismatch(next, connection, helo, proto) {
   if (this.should_skip(connection, 'proto_mismatch')) return next()
 
   if (!connection.results.get('helo.checks')?.helo_host) return next()
@@ -474,15 +486,15 @@ exports.proto_mismatch = function (next, connection, helo, proto) {
   next()
 }
 
-exports.proto_mismatch_smtp = function (next, connection, helo) {
+export function proto_mismatch_smtp(next, connection, helo) {
   this.proto_mismatch(next, connection, helo, 'smtp')
 }
 
-exports.proto_mismatch_esmtp = function (next, connection, helo) {
+export function proto_mismatch_esmtp(next, connection, helo) {
   this.proto_mismatch(next, connection, helo, 'esmtp')
 }
 
-exports.emit_log = function (next, connection) {
+export function emit_log(next, connection) {
   // Spits out an INFO log entry. Default looks like this:
   // [helo.checks] helo_host: [182.212.17.35], fail:big_co(rDNS) rdns_match(literal), pass:valid_hostname, match_re, bare_ip, literal_mismatch, mismatch, skip:dynamic(literal), valid_hostname(literal)
   //
@@ -503,7 +515,13 @@ exports.emit_log = function (next, connection) {
   next()
 }
 
-exports.get_a_records = async function (host) {
+/**
+ * The IPv4 and IPv6 addresses of host. Lookups that find no such host yield [].
+ * @param {string} host
+ * @returns {Promise<string[]>}
+ * @throws {NodeJS.ErrnoException} a fatal lookup error, when no address was found
+ */
+export async function get_a_records(host) {
   if (!/\./.test(host)) {
     // a single label is not a host name
     const e = new Error('invalid hostname')

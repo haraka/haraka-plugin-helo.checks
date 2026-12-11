@@ -45,3 +45,4 @@ bower_components
 haraka-update.sh
 # ephemeral test scratch
 test/fixtures/
+/types/

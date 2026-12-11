@@ -2,24 +2,28 @@
 // hooks in order, simulating Haraka's hook chain. Exercises real plugin
 // composition (init runs first, host_mismatch sees prior helo, etc.).
 
-const { after, before, beforeEach, describe, it } = require('node:test')
+import { after, before, beforeEach, describe, it } from 'node:test'
 
-const fixtures = require('haraka-test-fixtures')
-const dns_config = require('haraka-net-utils/lib/dns_config')
+import * as net_utils from '@haraka/net-utils'
+import {
+  assertCont,
+  assertDeny,
+  assertResult,
+  dns,
+  getResult,
+} from '@haraka/test-fixtures'
 
-const { assertCont, assertDeny, assertResult, getResult } = fixtures
-
-const { runHookChain, setup } = require('./_setup')
+import { runHookChain, setup } from './_setup.js'
 
 describe('e2e: helo hook chain', () => {
   let plugin, connection, fakeDns, restoreDns
 
   before(async () => {
-    fakeDns = await fixtures.dns.start({
+    fakeDns = await dns.start({
       'mail.example.com': { a: ['208.75.199.19'] },
       'foreign.example.com': { a: ['203.0.113.50'] },
     })
-    restoreDns = fakeDns.patch(dns_config)
+    restoreDns = fakeDns.patch(net_utils)
   })
 
   after(async () => {
