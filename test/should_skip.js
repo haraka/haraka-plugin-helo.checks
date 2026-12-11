@@ -1,9 +1,9 @@
-const assert = require('node:assert/strict')
-const { beforeEach, describe, it } = require('node:test')
+import assert from 'node:assert/strict'
+import { beforeEach, describe, it } from 'node:test'
 
-const { assertResult, callHook, assertCont } = require('haraka-test-fixtures')
+import { assertResult, callHook, assertCont } from '@haraka/test-fixtures'
 
-const { setup } = require('./_setup')
+import { setup } from './_setup.js'
 
 describe('should_skip', () => {
   let plugin, connection

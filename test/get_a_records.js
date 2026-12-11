@@ -1,21 +1,22 @@
-const assert = require('node:assert/strict')
-const { after, before, beforeEach, describe, it } = require('node:test')
+import assert from 'node:assert/strict'
+import { after, before, beforeEach, describe, it } from 'node:test'
 
-const fixtures = require('haraka-test-fixtures')
-const dns_config = require('haraka-net-utils/lib/dns_config')
+import * as net_utils from '@haraka/net-utils'
+import { dns } from '@haraka/test-fixtures'
 
-const { setup } = require('./_setup')
+import { setup } from './_setup.js'
 
 describe('get_a_records', () => {
   let plugin, fakeDns, restoreDns
 
   before(async () => {
-    fakeDns = await fixtures.dns.start({
+    fakeDns = await dns.start({
       'mail.example.com': { a: ['198.51.100.10'] },
       'six.example.com': { aaaa: ['2001:db8::1'] },
       'broken.example': { rcode: 'SERVFAIL' },
+      'refused.example': { rcode: 'REFUSED' },
     })
-    restoreDns = fakeDns.patch(dns_config)
+    restoreDns = fakeDns.patch(net_utils)
   })
 
   after(async () => {
@@ -50,35 +51,27 @@ describe('get_a_records', () => {
   })
 
   it('rethrows a fatal lookup error (with its code) when no addrs found', async () => {
-    const net_utils = require('haraka-net-utils')
-    const original = net_utils.getHostIPs
-    net_utils.getHostIPs = async () => ({
-      addrs: [],
-      errors: [Object.assign(new Error('quirky'), { code: 'EFOO' })],
+    await assert.rejects(() => plugin.get_a_records('refused.example'), {
+      code: 'EREFUSED',
     })
-    try {
-      await assert.rejects(() => plugin.get_a_records('mail.example.com'), {
-        code: 'EFOO',
-      })
-    } finally {
-      net_utils.getHostIPs = original
-    }
   })
 
-  it('appends a trailing dot to bypass /etc/resolv.conf search', async () => {
-    const net_utils = require('haraka-net-utils')
-    const original = net_utils.getHostIPs
+  it('appends a trailing dot to bypass /etc/resolv.conf search', async (t) => {
+    const resolver = net_utils.getDnsResolver()
     const seen = []
-    net_utils.getHostIPs = async (host) => {
+    const record = async (host) => {
       seen.push(host)
-      return { addrs: ['198.51.100.10'], errors: [] }
+      return []
     }
-    try {
-      await plugin.get_a_records('mail.example.com') // undotted -> dot added
-      await plugin.get_a_records('already.example.') // dotted -> left as-is
-    } finally {
-      net_utils.getHostIPs = original
-    }
-    assert.deepEqual(seen, ['mail.example.com.', 'already.example.'])
+    t.mock.method(resolver, 'resolve4', record)
+    t.mock.method(resolver, 'resolve6', record)
+    await plugin.get_a_records('mail.example.com')
+    await plugin.get_a_records('already.example.')
+    assert.deepEqual(seen, [
+      'mail.example.com.',
+      'mail.example.com.',
+      'already.example.',
+      'already.example.',
+    ])
   })
 })

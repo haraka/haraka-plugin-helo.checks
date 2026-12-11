@@ -1,8 +1,8 @@
-const { beforeEach, describe, it } = require('node:test')
+import { beforeEach, describe, it } from 'node:test'
 
-const { callHook, assertCont, assertDeny, assertResult } = require('haraka-test-fixtures')
+import { callHook, assertCont, assertDeny, assertResult } from '@haraka/test-fixtures'
 
-const { setup } = require('./_setup')
+import { setup } from './_setup.js'
 
 describe('dynamic', () => {
   let plugin, connection

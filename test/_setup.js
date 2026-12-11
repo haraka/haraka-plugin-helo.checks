@@ -1,14 +1,12 @@
-const path = require('node:path')
+import path from 'node:path'
 
-const fixtures = require('haraka-test-fixtures')
-const tlds = require('haraka-tld')
+import { callHook, makeConnection, makePlugin } from '@haraka/test-fixtures'
+import * as tlds from '@haraka/tld'
 
-const { callHook, makeConnection, makePlugin } = fixtures
-
-// haraka-tld loads its public suffix list asynchronously; without this
+// @haraka/tld loads its public suffix list asynchronously; without this
 // get_organizational_domain() returns null and rdns_match/valid_hostname
-// checks misfire. See https://github.com/haraka/haraka-tld.
-exports.setup = async function (opts = {}) {
+// checks misfire.
+export async function setup(opts = {}) {
   await tlds.ready
 
   const plugin = makePlugin('helo.checks', { register: false })
@@ -22,7 +20,7 @@ exports.setup = async function (opts = {}) {
 
 // Run every method registered on hookName ('helo' or 'ehlo') in order,
 // stopping early on the first DENY*/OK code. Returns the final {rc, msg}.
-exports.runHookChain = async function (plugin, hookName, connection, helo) {
+export async function runHookChain(plugin, hookName, connection, helo) {
   const denySet = new Set([DENY, DENYSOFT, DENYDISCONNECT, DENYSOFTDISCONNECT, OK])
   let last = { rc: undefined, msg: undefined }
   for (const method of plugin.hooks[hookName] ?? []) {

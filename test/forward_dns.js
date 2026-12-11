@@ -1,11 +1,12 @@
-const { after, before, beforeEach, describe, it } = require('node:test')
+import dns from 'node:dns'
+import { after, before, beforeEach, describe, it } from 'node:test'
 
-const fixtures = require('haraka-test-fixtures')
-const dns_config = require('haraka-net-utils/lib/dns_config')
+import * as net_utils from '@haraka/net-utils'
+import * as fixtures from '@haraka/test-fixtures'
 
 const { callHook, assertCont, assertDeny, assertResult } = fixtures
 
-const { setup } = require('./_setup')
+import { setup } from './_setup.js'
 
 describe('forward_dns', () => {
   let plugin, connection, fakeDns, restoreDns
@@ -18,7 +19,7 @@ describe('forward_dns', () => {
       'timeout.example': { drop: true },
       'broken.example': { rcode: 'SERVFAIL' },
     })
-    restoreDns = fakeDns.patch(dns_config)
+    restoreDns = fakeDns.patch(net_utils)
   })
 
   after(async () => {
@@ -119,28 +120,22 @@ describe('forward_dns', () => {
     assertResult(connection, plugin, 'fail', 'forward_dns(no ips)')
   })
 
-  it('DENYSOFTs on a TIMEOUT surfaced by getHostIPs', async () => {
+  it('DENYSOFTs on a TIMEOUT surfaced by getHostIPs', async (t) => {
     // proves the full chain: getHostIPs ({addrs:[], errors:[TIMEOUT]}) ->
     // get_a_records (rethrow fatal) -> forward_dns (TIMEOUT -> DENYSOFT)
-    const net_utils = require('haraka-net-utils')
-    const dns = require('node:dns')
-    const orig = net_utils.getHostIPs
-    net_utils.getHostIPs = async () => ({
-      addrs: [],
-      errors: [Object.assign(new Error('timed out'), { code: dns.TIMEOUT })],
-    })
+    const resolver = net_utils.getDnsResolver()
+    const timeout = async () => {
+      throw Object.assign(new Error('timed out'), { code: dns.TIMEOUT })
+    }
+    t.mock.method(resolver, 'resolve4', timeout)
+    t.mock.method(resolver, 'resolve6', timeout)
     plugin.cfg.reject.forward_dns = true
     connection.results.add(plugin, { pass: 'valid_hostname' })
-    try {
-      const r = await callHook(plugin, 'forward_dns', connection, 'mail.example.com')
-      assertDeny(r, /DNS timeout/, DENYSOFT)
-    } finally {
-      net_utils.getHostIPs = orig
-    }
+    const r = await callHook(plugin, 'forward_dns', connection, 'mail.example.com')
+    assertDeny(r, /DNS timeout/, DENYSOFT)
   })
 
   describe('catch branches (via monkey-patched get_a_records)', () => {
-    const dns = require('node:dns')
     let origGetA
 
     beforeEach(() => {
