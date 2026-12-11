@@ -71,6 +71,47 @@ describe('literal_mismatch', () => {
     })
   })
 
+  describe('IPv6 literals', () => {
+    it('passes in mode 2 when the literal is the connecting IP', async () => {
+      plugin.cfg.check.literal_mismatch = 2
+      connection.remote.ip = '2001:db8::25'
+      const r = await callHook(
+        plugin,
+        'literal_mismatch',
+        connection,
+        '[IPv6:2001:db8::25]',
+      )
+      assertCont(r)
+      assertResult(connection, plugin, 'pass', 'literal_mismatch')
+    })
+
+    it('passes when the literal is written in another form', async () => {
+      plugin.cfg.check.literal_mismatch = 1
+      connection.remote.ip = '2001:db8::25'
+      const r = await callHook(
+        plugin,
+        'literal_mismatch',
+        connection,
+        '[IPv6:2001:DB8:0:0:0:0:0:25]',
+      )
+      assertCont(r)
+      assertResult(connection, plugin, 'pass', 'literal_mismatch')
+    })
+
+    it('DENYs in mode 2 when the literal differs and reject=true', async () => {
+      plugin.cfg.check.literal_mismatch = 2
+      plugin.cfg.reject.literal_mismatch = true
+      connection.remote.ip = '2001:db8::25'
+      const r = await callHook(
+        plugin,
+        'literal_mismatch',
+        connection,
+        '[IPv6:2001:db8::26]',
+      )
+      assertDeny(r, /does not match your IP address/, DENY)
+    })
+  })
+
   describe('mode 3: private IP literal passes', () => {
     it('passes when helo literal is private', async () => {
       plugin.cfg.check.literal_mismatch = 3

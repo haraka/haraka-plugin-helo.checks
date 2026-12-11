@@ -161,6 +161,20 @@ describe('load_helo_checks_ini', () => {
     }
   })
 
+  it('keeps the match_re regexps when the ini reloads', () => {
+    writeIni(false)
+    fs.writeFileSync(path.join(dir, 'config', 'helo.checks.regexps'), 'ylmf-pc\n')
+    const p = pluginAt(dir)
+    p.load_helo_checks_ini()
+    try {
+      p.load_helo_checks_ini()
+      assert.ok(p.cfg.list_re.test('ylmf-pc'))
+    } finally {
+      p.config.stop_watching('helo.checks.ini')
+      p.config.stop_watching('helo.checks.regexps')
+    }
+  })
+
   it('reloads cfg when the ini changes on disk', { timeout: 20000 }, async () => {
     writeIni(false)
     const p = pluginAt(dir)
@@ -193,7 +207,6 @@ describe('default config', () => {
         main: {},
         skip: {
           private_ip: true,
-          whitelist: true,
           relaying: true,
           tlds: [],
         },

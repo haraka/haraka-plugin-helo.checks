@@ -4,6 +4,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Unreleased
 
+### [2.0.1] - 2026-12-11
+
+- fix: recheck a greeting after a rejection
+- fix: run host/proto_mismatch on repeat greetings
+- fix(proto_mismatch): ignore a rejected greeting
+- fix(host_mismatch): ignore case
+- fix(big_company): ignore case and trailing dot
+- fix(literal_mismatch): compare IPv6 literals
+- fix(forward_dns): call next once if next throws
+- fix(match_re): keep regexps on ini reload
+- change: remove unused skip.whitelist
+- chore: remove unused dns_timeout
+- chore: remove unused test DNS zone
+
 ### [2.0.0] - 2026-12-11
 
 - change: convert to ESM, require Node 24+
@@ -74,3 +88,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 [1.1.2]: https://github.com/haraka/haraka-plugin-helo.checks/releases/tag/v1.1.2
 [1.1.3]: https://github.com/haraka/haraka-plugin-helo.checks/releases/tag/v1.1.3
 [2.0.0]: https://github.com/haraka/haraka-plugin-helo.checks/releases/tag/v2.0.0
+[2.0.1]: https://github.com/haraka/haraka-plugin-helo.checks/releases/tag/v2.0.1

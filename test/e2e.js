@@ -2,6 +2,7 @@
 // hooks in order, simulating Haraka's hook chain. Exercises real plugin
 // composition (init runs first, host_mismatch sees prior helo, etc.).
 
+import assert from 'node:assert/strict'
 import { after, before, beforeEach, describe, it } from 'node:test'
 
 import * as net_utils from '@haraka/net-utils'
@@ -81,6 +82,36 @@ describe('e2e: helo hook chain', () => {
     assertCont(r)
     // emit_log called once at end of chain
     if (info < 1) throw new Error('expected emit_log to invoke loginfo')
+  })
+
+  it('rejects a rejected greeting again when it is repeated', async () => {
+    plugin.cfg.reject.bare_ip = true
+    for (let i = 0; i < 2; i++) {
+      const r = await runHookChain(plugin, 'ehlo', connection, '192.0.2.1')
+      assertDeny(r, /Invalid address format in HELO/, DENY)
+    }
+  })
+
+  it('runs the checks once when a cleared greeting is repeated', async () => {
+    connection.remote.host = 'mail.example.com'
+    await runHookChain(plugin, 'ehlo', connection, 'mail.example.com')
+    connection.esmtp = true
+    const r = await runHookChain(plugin, 'ehlo', connection, 'mail.example.com')
+    assertCont(r)
+    const { pass } = getResult(connection, plugin)
+    assert.equal(pass.filter((p) => p === 'valid_hostname').length, 1)
+    assert.equal(pass.filter((p) => p === 'host_mismatch').length, 2)
+  })
+
+  it('does not flag a protocol mismatch when a rejected EHLO is repeated', async () => {
+    plugin.cfg.reject.bare_ip = true
+    plugin.cfg.reject.proto_mismatch = true
+    await runHookChain(plugin, 'ehlo', connection, '192.0.2.1')
+    plugin.cfg.reject.bare_ip = false
+    await runHookChain(plugin, 'ehlo', connection, '192.0.2.1')
+    assertResult(connection, plugin, 'fail', 'bare_ip(invalid literal)')
+    const { fail } = getResult(connection, plugin)
+    assert.ok(!fail.some((f) => f.startsWith('proto_mismatch')))
   })
 
   it('records helo_host exactly once across two identical EHLOs', async () => {

@@ -25,6 +25,14 @@ describe('host_mismatch', () => {
     assertResult(connection, plugin, 'pass', 'host_mismatch')
   })
 
+  it('passes when helo differs only in case', async () => {
+    await callHook(plugin, 'init', connection, 'Mail.Example.com')
+    plugin.cfg.reject.host_mismatch = true
+    const r = await callHook(plugin, 'host_mismatch', connection, 'mail.example.com')
+    assertCont(r)
+    assertResult(connection, plugin, 'pass', 'host_mismatch')
+  })
+
   it('fails (no reject) when helo differs', async () => {
     await callHook(plugin, 'init', connection, 'helo.example.com')
     plugin.cfg.reject.host_mismatch = false

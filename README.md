@@ -37,11 +37,9 @@ cp node_modules/haraka-plugin-helo.checks/config/helo.checks.ini config/helo.che
 $EDITOR config/helo.checks.ini
 ```
 
-INI file which controls enabling of certain checks:
+INI file which controls enabling of certain checks.
 
-- dns_timeout=30
-
-How many seconds to wait for DNS queries to timeout.
+The DNS lookup timeout is set by `[dns] timeout` (milliseconds) in `net-utils.ini`.
 
 ### [check]
 

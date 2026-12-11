@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict'
 import dns from 'node:dns'
 import { after, before, beforeEach, describe, it } from 'node:test'
 
@@ -16,7 +17,6 @@ describe('forward_dns', () => {
       'b.resolvers.level3.net': { a: ['4.2.2.2'] },
       'mail.example.com': { a: ['198.51.100.10'] },
       'sub.example.com': { a: ['198.51.100.10'] },
-      'timeout.example': { drop: true },
       'broken.example': { rcode: 'SERVFAIL' },
     })
     restoreDns = fakeDns.patch(net_utils)
@@ -104,6 +104,18 @@ describe('forward_dns', () => {
     plugin.cfg.reject.forward_dns = true
     const r = await callHook(plugin, 'forward_dns', connection, 'host.example.com')
     assertDeny(r, /Invalid HELO host/, DENY)
+  })
+
+  it('calls next once when next throws', async () => {
+    connection.remote.ip = '4.2.2.2'
+    connection.results.add(plugin, { pass: 'valid_hostname' })
+    let calls = 0
+    const next = () => {
+      calls++
+      throw new Error('downstream')
+    }
+    await assert.rejects(plugin.forward_dns(next, connection, 'b.resolvers.level3.net'))
+    assert.equal(calls, 1)
   })
 
   it('records fail(no ips) when DNS has no A records for hostname', async () => {
