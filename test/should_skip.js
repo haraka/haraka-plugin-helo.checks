@@ -26,14 +26,22 @@ describe('should_skip', () => {
     assertResult(connection, plugin, 'skip', 'bare_ip(private)')
   })
 
-  it('returns true on a repeat invocation for the same hello.host', async () => {
-    // first call records the helo_host and the _skip_hooks marker
-    await callHook(plugin, 'init', connection, 'a.example.com')
-    connection.hello.host = 'a.example.com'
+  it('returns false until a greeting has cleared the checks', () => {
     assert.equal(plugin.should_skip(connection, 'bare_ip'), false)
-    // mark hello.host so the second call recognizes "already invoked"
+    assert.equal(plugin.should_skip(connection, 'bare_ip'), false)
+  })
+
+  it('returns true once a greeting has cleared the checks', async () => {
+    await callHook(plugin, 'emit_log', connection, 'a.example.com')
     assert.equal(plugin.should_skip(connection, 'bare_ip'), true)
   })
+
+  for (const check of ['host_mismatch', 'proto_mismatch']) {
+    it(`returns false for ${check} after a greeting cleared the checks`, async () => {
+      await callHook(plugin, 'emit_log', connection, 'a.example.com')
+      assert.equal(plugin.should_skip(connection, check), false)
+    })
+  }
 
   it('integration: bare_ip skips when relaying', async () => {
     plugin.cfg.check.bare_ip = true

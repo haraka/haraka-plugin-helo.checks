@@ -22,6 +22,9 @@ export async function setup(opts = {}) {
 // stopping early on the first DENY*/OK code. Returns the final {rc, msg}.
 export async function runHookChain(plugin, hookName, connection, helo) {
   const denySet = new Set([DENY, DENYSOFT, DENYDISCONNECT, DENYSOFTDISCONNECT, OK])
+  // Haraka records the greeting before it runs the hooks
+  connection.hello.verb = hookName.toUpperCase()
+  connection.hello.host = helo
   let last = { rc: undefined, msg: undefined }
   for (const method of plugin.hooks[hookName] ?? []) {
     last = await callHook(plugin, method, connection, helo)

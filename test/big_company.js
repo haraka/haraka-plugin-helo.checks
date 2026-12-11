@@ -44,6 +44,23 @@ describe('big_company', () => {
     assertDeny(r, /You are not who you say you are/, DENY)
   })
 
+  it('checks a bigco helo regardless of case or a trailing dot', async () => {
+    connection.remote.host = 'anything-else.com'
+    plugin.cfg.reject.big_company = true
+    for (const helo of ['GMAIL.COM', 'gmail.com.']) {
+      const r = await callHook(plugin, 'big_company', connection, helo)
+      assertDeny(r, /You are not who you say you are/, DENY)
+    }
+  })
+
+  it('matches rDNS regardless of case', async () => {
+    connection.remote.host = 'MAIL-YW1.GOOGLE.COM'
+    plugin.cfg.reject.big_company = true
+    const r = await callHook(plugin, 'big_company', connection, 'gmail.com')
+    assertCont(r)
+    assertResult(connection, plugin, 'pass', 'big_co')
+  })
+
   it('skips when helo is an IP literal', async () => {
     const r = await callHook(plugin, 'big_company', connection, '[10.0.0.1]')
     assertCont(r)
